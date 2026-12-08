@@ -44,7 +44,7 @@ Also available: [MediatR](https://ozkurtomer.github.io/CodeTown/?city=mediatr), 
    ```bash
    ./codetown path/to/YourProject city.json
    ```
-3. Open the [live demo](https://ozkurtomer.github.io/CodeTown/), click **city.json yükle** (load city.json) and pick the file. Your code never leaves your machine: the file is read in the browser.
+3. Open the [live demo](https://ozkurtomer.github.io/CodeTown/), click **Load city.json** and pick the file. Your code never leaves your machine: the file is read in the browser.
 
 The release zip also contains the web viewer in `web/`. To view offline, copy `city.json` into `web/` and serve the folder, for example with `python3 -m http.server -d web`.
 
@@ -55,6 +55,7 @@ The release zip also contains the web viewer in `web/`. To view offline, copy `c
 - Rotate, zoom and click buildings to inspect a class's metrics and source path
 - The five largest classes are labelled as landmarks, hover any building to see its name
 - Load any `city.json` straight into the browser
+- English and Turkish interface (toggle in the header, or `?lang=tr`)
 
 ### Reading the city
 
@@ -125,7 +126,7 @@ Kurulum gerekmez. [Canlı demoda](https://ozkurtomer.github.io/CodeTown/) [Newto
    ```bash
    ./codetown proje/klasorun city.json
    ```
-3. [Canlı demoyu](https://ozkurtomer.github.io/CodeTown/) aç, **city.json yükle** düğmesiyle dosyayı seç. Kodun bilgisayarından çıkmaz, dosya tarayıcıda okunur.
+3. [Canlı demoyu Türkçe](https://ozkurtomer.github.io/CodeTown/?lang=tr) aç, **city.json yükle** düğmesiyle dosyayı seç. Kodun bilgisayarından çıkmaz, dosya tarayıcıda okunur.
 
 ### Şehir nasıl okunur?
 

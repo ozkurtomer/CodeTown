@@ -187,3 +187,11 @@ select.badge {
 .panel a {
   color: #b77532;
 }
+
+button.badge {
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}

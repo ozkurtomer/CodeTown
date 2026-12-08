@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type ChangeEvent } from 'react'
 import { Canvas } from '@react-three/fiber'
 import { Html, OrbitControls } from '@react-three/drei'
+import { initialLang, strings, type ErrorKey, type Lang } from './i18n'
 
 type BuildingData = {
   name: string
@@ -28,7 +29,7 @@ function parseCity(data: unknown): CityData {
   const city = data as CityData
 
   if (city?.schemaVersion !== 1 || !Array.isArray(city.buildings)) {
-    throw new Error('Şehir verisinin biçimi desteklenmiyor.')
+    throw new Error('badFormat')
   }
 
   return city
@@ -68,6 +69,15 @@ export default function App() {
     () => new URLSearchParams(window.location.search).get('city'),
   )
   const [autoRotate, setAutoRotate] = useState(true)
+  const [lang, setLang] = useState<Lang>(initialLang)
+  const t = strings[lang]
+
+  function toggleLang() {
+    const next = lang === 'en' ? 'tr' : 'en'
+    window.localStorage.setItem('codetown-lang', next)
+    document.documentElement.lang = next
+    setLang(next)
+  }
 
   useEffect(() => {
     fetch(`${BASE}cities/index.json`, { cache: 'no-store' })
@@ -92,7 +102,7 @@ export default function App() {
         })
 
         if (!response.ok) {
-          throw new Error('city.json okunamadı. public klasörünü kontrol et.')
+          throw new Error('notFound')
         }
 
         setCity(parseCity(await response.json()))
@@ -100,7 +110,7 @@ export default function App() {
         setError(null)
       } catch (err) {
         if (!controller.signal.aborted) {
-          setError(err instanceof Error ? err.message : 'Veri yüklenemedi.')
+          setError(err instanceof Error ? err.message : 'loadFailed')
         }
       }
     }
@@ -141,16 +151,16 @@ export default function App() {
       setSelected(null)
       setError(null)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Dosya okunamadı.')
+      setError(err instanceof Error && err.message === 'badFormat' ? 'badFormat' : 'fileFailed')
     }
   }
 
   if (error) {
-    return <div className="message">{error}</div>
+    return <div className="message">{error in t ? t[error as ErrorKey] : error}</div>
   }
 
   if (!city) {
-    return <div className="message">Şehir yükleniyor…</div>
+    return <div className="message">{t.loading}</div>
   }
 
   const columns = Math.max(1, Math.ceil(Math.sqrt(city.buildings.length)))
@@ -168,7 +178,7 @@ export default function App() {
     <main className="app">
       <header className="header">
         <div>
-          <span className="eyebrow">KODUNUN BİR ADRESİ VAR</span>
+          <span className="eyebrow">{t.eyebrow}</span>
           <h1>CodeTown<span>3D</span></h1>
         </div>
 
@@ -178,7 +188,7 @@ export default function App() {
               className="badge"
               value={cityId ?? ''}
               onChange={(event) => selectCity(event.target.value)}
-              aria-label="Şehir seç"
+              aria-label={t.pickCity}
             >
               {options.map((option) => (
                 <option key={option.id} value={option.id}>
@@ -189,23 +199,27 @@ export default function App() {
           )}
 
           <label className="badge upload">
-            city.json yükle
+            {t.upload}
             <input type="file" accept="application/json,.json" onChange={loadFile} />
           </label>
 
-          <span className="badge">{city.buildings.length} bina</span>
+          <span className="badge">{t.buildings(city.buildings.length)}</span>
+
+          <button type="button" className="badge lang" onClick={toggleLang}>
+            {t.switchLang}
+          </button>
         </div>
       </header>
 
       <div className="workspace">
-        <section className="scene" aria-label="Kod şehri">
+        <section className="scene" aria-label={t.sceneLabel}>
           <Canvas
             shadows
             orthographic
             key={cityId ?? 'local'}
             camera={{ position: [40, 40, 40], zoom, near: -500, far: 1000 }}
             onPointerMissed={() => setSelected(null)}
-            fallback={<p>3D görünüm için WebGL desteği gerekiyor.</p>}
+            fallback={<p>{t.noWebgl}</p>}
           >
             <color attach="background" args={['#dce6df']} />
 
@@ -295,42 +309,42 @@ export default function App() {
           </Canvas>
 
           <div className="scene-hint">
-            Sürükle: döndür · Tekerlek: yakınlaş · Bina: seç
+            {t.hint}
           </div>
         </section>
 
         <aside className="panel">
-          <span className="eyebrow">BİNA İNCELEMESİ</span>
+          <span className="eyebrow">{t.inspector}</span>
 
           {selected ? (
             <>
               <h2>{selected.name}</h2>
 
               <div className="metric">
-                <span>Satır sayısı</span>
+                <span>{t.lines}</span>
                 <strong>{selected.lineCount}</strong>
               </div>
 
               <div className="metric">
-                <span>Metot sayısı</span>
+                <span>{t.methods}</span>
                 <strong>{selected.methodCount}</strong>
               </div>
 
               <div className="metric">
-                <span>Karmaşıklık (maks.)</span>
+                <span>{t.complexity}</span>
                 <strong>{selected.maxMethodComplexity}</strong>
               </div>
 
-              <h3>Kaynak dosya</h3>
+              <h3>{t.sourceFile}</h3>
               <p className="file-path">{selected.filePath}</p>
             </>
           ) : (
             <>
-              <h2>Mahallene hoş geldin.</h2>
-              <p>Bir binaya tıklayarak sınıfın ölçümlerini incele.</p>
+              <h2>{t.welcome}</h2>
+              <p>{t.welcomeHint}</p>
               {currentOption?.repo && (
                 <p>
-                  Kaynak:{' '}
+                  {t.source}:{' '}
                   <a href={currentOption.repo} target="_blank" rel="noreferrer">
                     {currentOption.repo.replace('https://github.com/', '')}
                   </a>
@@ -340,13 +354,13 @@ export default function App() {
           )}
 
           <p className="legend">
-            Yükseklik: sınıfın satır sayısı (karekök ölçekli).
+            {t.legendHeight}
             <br />
-            Renk: en karmaşık metodun değeri.
+            {t.legendColor}
             <br />
-            Yeşil: 1–5 · Sarı: 6–10 · Kırmızı: 11+
+            {t.legendScale}
             <br />
-            Gri: ölçülebilen metot yok.
+            {t.legendGrey}
           </p>
         </aside>
       </div>
