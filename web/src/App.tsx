@@ -22,6 +22,7 @@ type CityOption = {
 }
 
 const BASE = import.meta.env.BASE_URL
+const SPIN = Number(new URLSearchParams(window.location.search).get('spin')) || 0.6
 
 function parseCity(data: unknown): CityData {
   const city = data as CityData
@@ -38,7 +39,7 @@ function cityUrl(id: string | null): string {
 }
 
 function buildingHeight(lineCount: number): number {
-  return Math.max(0.5, Math.sqrt(lineCount) * 0.5)
+  return Math.max(0.5, Math.sqrt(lineCount) * 0.35)
 }
 
 function getBuildingColor(complexity: number): string {
@@ -155,7 +156,12 @@ export default function App() {
   const columns = Math.max(1, Math.ceil(Math.sqrt(city.buildings.length)))
   const rows = Math.ceil(city.buildings.length / columns)
   const groundSize = Math.max(12, columns * 3 + 4, rows * 3 + 4)
-  const zoom = Math.min(48, 700 / groundSize)
+  const maxHeight = Math.max(
+    0,
+    ...city.buildings.map((building) => buildingHeight(building.lineCount)),
+  )
+  const zoom = Math.min(48, 520 / (groundSize * 0.8 + maxHeight))
+  const targetY = Math.max(1.5, maxHeight / 4)
   const currentOption = options.find((option) => option.id === cityId)
 
   return (
@@ -279,9 +285,9 @@ export default function App() {
             <OrbitControls
               makeDefault
               autoRotate={autoRotate}
-              autoRotateSpeed={0.6}
+              autoRotateSpeed={SPIN}
               onStart={() => setAutoRotate(false)}
-              target={[0, 1.5, 0]}
+              target={[0, targetY, 0]}
               minZoom={15}
               maxZoom={120}
               maxPolarAngle={Math.PI / 2.2}
