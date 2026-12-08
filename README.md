@@ -1,42 +1,82 @@
-# CodeTown
+<div align="center">
+
+# 🏙️ CodeTown
+
+**Turn your C# codebase into a 3D city.**
+
+Every class is a building. Taller means more lines, red means more complex methods.<br>
+Spot the god classes and the scary code in seconds instead of hours.
+
+[![CI](https://github.com/ozkurtomer/CodeTown/actions/workflows/ci.yml/badge.svg)](https://github.com/ozkurtomer/CodeTown/actions/workflows/ci.yml)
+[![Live demo](https://img.shields.io/badge/live%20demo-open-b77532)](https://ozkurtomer.github.io/CodeTown/)
+[![Release](https://img.shields.io/github/v/release/ozkurtomer/CodeTown)](https://github.com/ozkurtomer/CodeTown/releases/latest)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+[![.NET 9](https://img.shields.io/badge/.NET-9-512BD4)](https://dotnet.microsoft.com/)
+
+### [▶ Explore Newtonsoft.Json as a city in your browser](https://ozkurtomer.github.io/CodeTown/?city=newtonsoft-json)
+
+![Newtonsoft.Json rendered as a 3D city by CodeTown](docs/assets/codetown-demo.gif)
 
 [English](#english) · [Türkçe](#türkçe)
+
+</div>
 
 ---
 
 ## English
 
-**Turn your code into a city.**
+CodeTown scans C# source with Roslyn and renders every class as a building in an interactive 3D city. Height shows the class's line count, color shows the complexity of its most complex method. Instead of only reading dense or complicated parts of a codebase, you can *see* where they are.
 
-CodeTown lets you explore C# classes as an interactive 3D city. Each class becomes a building: its height shows the number of lines, and its color shows the approximate complexity of its most complex method. Instead of only reading dense or complicated parts of a codebase, you can see where they are.
+### Live demo
+
+No install needed. The [live demo](https://ozkurtomer.github.io/CodeTown/) ships with cities for popular open-source .NET projects, regenerated on every push:
+
+| [Newtonsoft.Json](https://ozkurtomer.github.io/CodeTown/?city=newtonsoft-json) | [Serilog](https://ozkurtomer.github.io/CodeTown/?city=serilog) | [Polly](https://ozkurtomer.github.io/CodeTown/?city=polly) |
+|---|---|---|
+| ![Newtonsoft.Json city](docs/assets/newtonsoft-json.png) | ![Serilog city](docs/assets/serilog.png) | ![Polly city](docs/assets/polly.png) |
+
+Also available: [MediatR](https://ozkurtomer.github.io/CodeTown/?city=mediatr), [Dapper](https://ozkurtomer.github.io/CodeTown/?city=dapper) and [CodeTown itself](https://ozkurtomer.github.io/CodeTown/?city=codetown).
+
+### See your own code in 30 seconds
+
+1. Download the binary for your OS from the [latest release](https://github.com/ozkurtomer/CodeTown/releases/latest) (Windows, Linux, macOS Intel and Apple Silicon). It is self-contained, so no .NET install is needed.
+2. Scan your project:
+   ```bash
+   ./codetown path/to/YourProject city.json
+   ```
+3. Open the [live demo](https://ozkurtomer.github.io/CodeTown/), click **city.json yükle** (load city.json) and pick the file. Your code never leaves your machine: the file is read in the browser.
+
+The release zip also contains the web viewer in `web/`. To view offline, copy `city.json` into `web/` and serve the folder, for example with `python3 -m http.server -d web`.
 
 ### Features
 
-- Scan a single C# file or all C# files in a folder
-- Extract class name, line count, method count, and highest method complexity
-- Rotate and zoom the city, click buildings to inspect them
-- View a selected class's metrics and source file path
+- Scan a single C# file or a whole folder (`bin`, `obj`, `.git` and `node_modules` are skipped)
+- Extract class name, line count, method count and highest method complexity
+- Rotate, zoom and click buildings to inspect a class's metrics and source path
+- The five largest classes are labelled as landmarks, hover any building to see its name
+- Load any `city.json` straight into the browser
 
 ### Reading the city
 
 | Element | Meaning |
 |---|---|
-| Height | Line range of the class in its source file |
-| Method count | Number of methods defined directly in the class |
+| Height | Line count of the class (square-root scale, so huge classes still fit) |
 | 🟢 Green | Highest method complexity 1–5 (low) |
 | 🟡 Yellow | 6–10 (medium) |
 | 🔴 Red | 11 and above (high) |
 | ⚪ Grey | No measurable methods |
 
-Complexity starts at 1 and increases with decision points such as `if`, loops, `catch`, conditional expressions, switch branches, and operators like `&&`, `||`, and `??`. It is an approximate metric and not a measure of overall code quality on its own.
+Complexity starts at 1 and increases with decision points such as `if`, loops, `catch`, conditional expressions, switch branches, and operators like `&&`, `||` and `??`. It is an approximate metric and not a measure of overall code quality on its own.
 
-### Quick start
+### Build from source
 
-**Requirements:** [.NET 9 SDK](https://dotnet.microsoft.com/download/dotnet/9.0) and [Node.js](https://nodejs.org/)
-
-**1. Run the web app** (uses the included sample data)
+**Requirements:** [.NET 9 SDK](https://dotnet.microsoft.com/download/dotnet/9.0) and [Node.js](https://nodejs.org/) 20+
 
 ```bash
+# 1. Scan a project into the web app's data file
+dotnet run --project src/CodeTown.Cli/CodeTown.Cli.csproj -- path/to/YourProject web/public/city.json
+
+# 2. Start the viewer
 cd web
 npm ci
 npm run dev
@@ -44,21 +84,13 @@ npm run dev
 
 Open the local address shown in the terminal.
 
-**2. Visualize your own code** (run from the repository root)
-
-```bash
-dotnet run --project src/CodeTown.Cli/CodeTown.Cli.csproj -- "C:/Projects/MyApp" web/public/city.json
-```
-
-The first argument is the file or folder to scan, and the second is the output JSON path. Write the output to `web/public/city.json` and refresh the browser to see your project. When scanning a folder, `bin`, `obj`, `.git`, and `node_modules` are skipped.
-
 ### Project structure
 
 ```
 CodeTown/
-├── src/CodeTown.Cli/   # Roslyn-based analyzer that produces JSON
-├── web/                # React + TypeScript + Three.js front end
-│   └── public/city.json
+├── src/CodeTown.Cli/   # Roslyn-based analyzer that produces city.json
+├── web/                # React + TypeScript + Three.js viewer
+├── scripts/            # Demo city generation and screenshot capture
 └── CodeTown.sln
 ```
 
@@ -68,16 +100,9 @@ CodeTown/
 - **Front end:** React, TypeScript, Vite
 - **3D:** Three.js, React Three Fiber, Drei
 
-### Development
-
-```bash
-cd web && npm run build && npm run lint
-dotnet build CodeTown.sln
-```
-
 ### Contributing
 
-Ideas, bug reports, and pull requests are welcome. For larger changes, please open an issue first.
+Ideas, bug reports and pull requests are welcome. For larger changes, please open an issue first. If CodeTown helped you find a monster class, a ⭐ helps others find the project.
 
 ### License
 
@@ -87,78 +112,47 @@ Ideas, bug reports, and pull requests are welcome. For larger changes, please op
 
 ## Türkçe
 
-**Kodunu şehre dönüştür.**
+CodeTown, C# kaynak kodunu Roslyn ile tarar ve her sınıfı etkileşimli bir 3D şehirde bir binaya dönüştürür. Yükseklik sınıfın satır sayısını, renk ise en karmaşık metodunun karmaşıklığını gösterir. Kod tabanındaki yoğun ve karmaşık bölgeleri yalnızca okumak yerine görerek bulabilirsin.
 
-CodeTown, C# sınıflarını etkileşimli bir 3D şehirde keşfetmeni sağlar. Her sınıf bir binaya dönüşür: yükseklik sınıfın satır sayısını, renk ise en karmaşık metodunun yaklaşık karmaşıklığını gösterir. Kod tabanındaki yoğun ve karmaşık bölgeleri yalnızca okumak yerine görerek bulabilirsin.
+### Canlı demo
 
-### Özellikler
+Kurulum gerekmez. [Canlı demoda](https://ozkurtomer.github.io/CodeTown/) [Newtonsoft.Json](https://ozkurtomer.github.io/CodeTown/?city=newtonsoft-json), [Serilog](https://ozkurtomer.github.io/CodeTown/?city=serilog), [Polly](https://ozkurtomer.github.io/CodeTown/?city=polly), [MediatR](https://ozkurtomer.github.io/CodeTown/?city=mediatr), [Dapper](https://ozkurtomer.github.io/CodeTown/?city=dapper) ve [CodeTown'un kendisi](https://ozkurtomer.github.io/CodeTown/?city=codetown) hazır.
 
-- Tek bir C# dosyasını ya da bir klasördeki tüm C# dosyalarını tara
-- Sınıf adı, satır sayısı, metot sayısı ve en yüksek metot karmaşıklığını çıkar
-- Şehri döndür, yakınlaştır ve binalara tıklayarak incele
-- Seçilen sınıfın ölçümlerini ve kaynak dosya yolunu gör
+### 30 saniyede kendi kodunu gör
+
+1. [Son sürümden](https://github.com/ozkurtomer/CodeTown/releases/latest) işletim sistemine uygun dosyayı indir (Windows, Linux, macOS Intel ve Apple Silicon). .NET kurulumu gerekmez.
+2. Projeni tara:
+   ```bash
+   ./codetown proje/klasorun city.json
+   ```
+3. [Canlı demoyu](https://ozkurtomer.github.io/CodeTown/) aç, **city.json yükle** düğmesiyle dosyayı seç. Kodun bilgisayarından çıkmaz, dosya tarayıcıda okunur.
 
 ### Şehir nasıl okunur?
 
 | Öğe | Anlamı |
 |---|---|
-| Yükseklik | Sınıfın kaynak dosyadaki satır aralığı |
-| Metot sayısı | Sınıfa doğrudan tanımlanmış metot sayısı |
-| 🟢 Yeşil | En yüksek karmaşıklık 1–5 (düşük) |
+| Yükseklik | Sınıfın satır sayısı (karekök ölçekli) |
+| 🟢 Yeşil | En yüksek metot karmaşıklığı 1–5 (düşük) |
 | 🟡 Sarı | 6–10 (orta) |
 | 🔴 Kırmızı | 11 ve üzeri (yüksek) |
 | ⚪ Gri | Ölçülebilir metot yok |
 
 Karmaşıklık 1 başlangıç değeriyle hesaplanır ve `if`, döngüler, `catch`, koşullu ifadeler, switch dalları ile `&&`, `||`, `??` gibi operatörlerle artar. Bu yaklaşık bir ölçümdür; tek başına kod kalitesinin göstergesi değildir.
 
-### Hızlı başlangıç
+### Kaynaktan derleme
 
-**Gereksinimler:** [.NET 9 SDK](https://dotnet.microsoft.com/download/dotnet/9.0) ve [Node.js](https://nodejs.org/)
-
-**1. Web uygulamasını çalıştır** (depodaki örnek veriyle açılır)
+**Gereksinimler:** [.NET 9 SDK](https://dotnet.microsoft.com/download/dotnet/9.0) ve [Node.js](https://nodejs.org/) 20+
 
 ```bash
+dotnet run --project src/CodeTown.Cli/CodeTown.Cli.csproj -- proje/klasorun web/public/city.json
 cd web
 npm ci
 npm run dev
 ```
 
-Terminalde görünen yerel adresi tarayıcıda aç.
-
-**2. Kendi kodunu görselleştir** (depo kök dizininden)
-
-```bash
-dotnet run --project src/CodeTown.Cli/CodeTown.Cli.csproj -- "C:/Projects/MyApp" web/public/city.json
-```
-
-İlk argüman taranacak dosya ya da klasör, ikincisi çıktı JSON dosyasının yolu. Çıktıyı `web/public/city.json` olarak verirsen tarayıcıyı yenilediğinde kendi projenin şehrini görürsün. Klasör taramasında `bin`, `obj`, `.git` ve `node_modules` dizinleri atlanır.
-
-### Proje yapısı
-
-```
-CodeTown/
-├── src/CodeTown.Cli/   # Roslyn ile analiz, JSON üretimi
-├── web/                # React + TypeScript + Three.js arayüzü
-│   └── public/city.json
-└── CodeTown.sln
-```
-
-### Teknolojiler
-
-- **Analiz:** C#, .NET 9, Roslyn
-- **Arayüz:** React, TypeScript, Vite
-- **3D:** Three.js, React Three Fiber, Drei
-
-### Geliştirme
-
-```bash
-cd web && npm run build && npm run lint
-dotnet build CodeTown.sln
-```
-
 ### Katkı
 
-Fikir, hata bildirimi ve pull request'lere açığım. Büyük bir değişiklikten önce lütfen bir issue aç.
+Fikir, hata bildirimi ve pull request'lere açığım. Büyük bir değişiklikten önce lütfen bir issue aç. CodeTown işine yaradıysa bir ⭐ projenin başkalarına ulaşmasına yardım eder.
 
 ### Lisans
 
