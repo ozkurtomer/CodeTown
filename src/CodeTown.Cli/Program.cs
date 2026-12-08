@@ -58,6 +58,10 @@ internal static class Program
             return;
         }
 
+        string baseDirectory = Directory.Exists(inputPath)
+            ? inputPath
+            : Path.GetDirectoryName(inputPath) ?? inputPath;
+
         Console.WriteLine("CodeTown — Şehir taraması");
         Console.WriteLine($"Taranacak dosya: {files.Count}");
         Console.WriteLine();
@@ -89,7 +93,7 @@ internal static class Program
                 int endLine = lineSpan.EndLinePosition.Line;
                 int lineCount = endLine - startLine + 1;
 
-                var building = new BuildingData(Name: classNode.Identifier.ValueText, FilePath: filePath, LineCount: lineCount, MethodCount: methodCount, MaxMethodComplexity: maxMethodComplexity);
+                var building = new BuildingData(Name: classNode.Identifier.ValueText, FilePath: Path.GetRelativePath(baseDirectory, filePath).Replace('\\', '/'), LineCount: lineCount, MethodCount: methodCount, MaxMethodComplexity: maxMethodComplexity);
 
                 buildings.Add(building);
 

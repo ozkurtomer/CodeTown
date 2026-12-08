@@ -16,3 +16,4 @@ dist-ssr/
 # Operating system
 .DS_Store
 Thumbs.db
+web/public/cities/

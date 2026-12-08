@@ -1,0 +1,68 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to release (for example v0.1.0)
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        rid: [win-x64, linux-x64, osx-x64, osx-arm64]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 9.0.x
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Publish CLI
+        run: >
+          dotnet publish src/CodeTown.Cli/CodeTown.Cli.csproj -c Release -r ${{ matrix.rid }}
+          --self-contained -p:PublishSingleFile=true -p:AssemblyName=codetown
+          -p:DebugType=none -o out/codetown
+      - name: Build web viewer
+        working-directory: web
+        env:
+          CODETOWN_BASE: ./
+        run: |
+          npm ci
+          npm run build
+          cp -r dist ../out/codetown/web
+      - name: Package
+        run: |
+          cp LICENSE out/codetown/
+          cd out
+          zip -qr ../codetown-${{ matrix.rid }}.zip codetown
+      - uses: actions/upload-artifact@v4
+        with:
+          name: codetown-${{ matrix.rid }}
+          path: codetown-${{ matrix.rid }}.zip
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.inputs.version || github.ref_name }}
+        run: >
+          gh release create "$TAG" codetown-*.zip
+          --repo "${{ github.repository }}" --target "${{ github.sha }}"
+          --title "CodeTown $TAG" --generate-notes
